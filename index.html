@@ -1,0 +1,139 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Cartelera de Cines</title>
+
+  <!-- Bootstrap -->
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet">
+
+  <style>
+    body { background: #1a1208; color: #f5e6ca; }
+    .navbar { background: linear-gradient(90deg, #d4a017, #8b4513); }
+    .card { background: #2c1a0f; border: 1px solid rgba(255, 215, 0, 0.15); color: #f5e6ca; transition: transform 0.3s ease; }
+    .card:hover { transform: translateY(-5px); box-shadow: 0 10px 20px rgba(0, 0, 0, 0.3); }
+    .card-title { font-weight: 700; color: #ffd700; }
+    .card-text { color: #e5d4b3; }
+    .badge { font-size: .8rem; }
+    img.poster { height: 420px; object-fit: cover; border-bottom: 1px solid rgba(255, 215, 0, 0.15); }
+    .btn-light { background-color: #d4a017; border-color: #d4a017; color: #1a1208; }
+    .btn-light:hover { background-color: #ffd700; border-color: #ffd700; color: #1a1208; }
+    .btn-outline-light { color: #d4a017; border-color: #d4a017; }
+    .btn-outline-light:hover { background-color: #d4a017; border-color: #d4a017; color: #1a1208; }
+    .modal-content { background: linear-gradient(to bottom, #2c1a0f, #1a1208); border: 1px solid rgba(255, 215, 0, 0.3); }
+    .modal-header { border-bottom: 1px solid rgba(255, 215, 0, 0.3); }
+    .btn-close { filter: invert(1); }
+    .form-control { background-color: #2c1a0f; border: 1px solid rgba(255, 215, 0, 0.3); color: #f5e6ca; }
+    .form-control:focus { background-color: #2c1a0f; border-color: #d4a017; box-shadow: 0 0 0 0.25rem rgba(212, 160, 23, 0.25); color: #f5e6ca; }
+    .badge.bg-success { background-color: #d4a017 !important; }
+    .badge.bg-secondary { background-color: #8b4513 !important; }
+  </style>
+</head>
+<body>
+
+  <!-- NAV -->
+  <nav class="navbar navbar-dark mb-4">
+    <div class="container-fluid">
+      <span class="navbar-brand mb-0 h1">🎬 Cartelera de Cines</span>
+      <form class="d-flex" role="search" onsubmit="buscar(event)">
+        <input id="busqueda" class="form-control me-2" type="search" placeholder="Buscar por título..." aria-label="Buscar">
+        <button class="btn btn-light" type="submit">Buscar</button>
+      </form>
+    </div>
+  </nav>
+
+  <!-- CONTENEDOR -->
+  <div class="container">
+    <div id="contenedor" class="row g-4">
+      <!-- Películas dinámicas -->
+    </div>
+  </div>
+
+  <!-- MODAL -->
+  <div class="modal fade" id="detalleModal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-lg modal-dialog-centered">
+      <div class="modal-content bg-dark text-light">
+        <div class="modal-header">
+          <h5 class="modal-title" id="detalleTitulo"></h5>
+          <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+        </div>
+        <div class="modal-body d-flex gap-3">
+          <img id="detallePoster" src="" class="img-fluid" style="max-width:250px">
+          <div>
+            <p><strong>Año:</strong> <span id="detalleYear"></span></p>
+            <p><strong>Género/Tipo:</strong> <span id="detalleType"></span></p>
+            <p><strong>Cine:</strong> <span id="detalleUbicacion"></span></p>
+            <p><strong>IMDB ID:</strong> <span id="detalleID"></span></p>
+            <p><strong>Descripción:</strong></p>
+            <p id="detalleDesc"></p>
+            <span id="detalleEstado" class="badge bg-success">En cartelera</span>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Bootstrap JS -->
+  <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/js/bootstrap.bundle.min.js"></script>
+
+  <script>
+    const API = "https://movie.azurewebsites.net/api/cartelera";
+
+    // Renderizar películas
+    function renderPeliculas(lista){
+      const cont = document.getElementById("contenedor");
+      cont.innerHTML = "";
+      lista.forEach(p => {
+        const col = document.createElement("div");
+        col.className = "col-sm-6 col-md-4 col-lg-3";
+        col.innerHTML = `
+          <div class="card h-100">
+            <img src="${p.Poster}" alt="${p.Title}" class="poster">
+            <div class="card-body d-flex flex-column">
+              <h5 class="card-title">${p.Title}</h5>
+              <p class="card-text">${p.Type} · ${p.Year}</p>
+              <span class="badge bg-${p.Estado ? 'success':'secondary'} mt-auto">
+                ${p.Estado ? 'En cartelera':'No disponible'}
+              </span>
+              <p class="small mt-1">${p.Ubication}</p>
+              <button class="btn btn-outline-light mt-2" onclick='verDetalle(${JSON.stringify(p)})'>Ver más</button>
+            </div>
+          </div>`;
+        cont.appendChild(col);
+      });
+    }
+
+    // Ver detalle en modal
+    function verDetalle(p){
+      document.getElementById("detalleTitulo").textContent = p.Title;
+      document.getElementById("detallePoster").src = p.Poster;
+      document.getElementById("detalleYear").textContent = p.Year;
+      document.getElementById("detalleType").textContent = p.Type;
+      document.getElementById("detalleUbicacion").textContent = p.Ubication;
+      document.getElementById("detalleID").textContent = p.imdbID;
+      document.getElementById("detalleDesc").textContent = p.description;
+      document.getElementById("detalleEstado").textContent = p.Estado ? "En cartelera":"No disponible";
+      document.getElementById("detalleEstado").className = "badge "+(p.Estado?"bg-success":"bg-secondary");
+      new bootstrap.Modal(document.getElementById("detalleModal")).show();
+    }
+
+    // Buscar
+    async function buscar(e){
+      e.preventDefault();
+      const q = document.getElementById("busqueda").value.trim();
+      const res = await fetch(API+"?title="+encodeURIComponent(q)+"&ubication=");
+      const data = await res.json();
+      renderPeliculas(data);
+    }
+
+    // Cargar al inicio
+    async function cargar(){
+      const res = await fetch(API+"?title=&ubication=");
+      const data = await res.json();
+      renderPeliculas(data);
+    }
+    document.addEventListener("DOMContentLoaded", cargar);
+  </script>
+</body>
+</html>
